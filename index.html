@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verificación de Carnet</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      background: #f0f2f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .card {
+      background: #fff;
+      width: 100%;
+      max-width: 360px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+      overflow: hidden;
+      text-align: center;
+    }
+    .header {
+      background: #1a73e8;
+      color: #fff;
+      padding: 24px 20px 60px 20px;
+    }
+    .header h1 {
+      font-size: 15px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .content { padding: 0 24px 28px 24px; }
+    .foto {
+      width: 115px;
+      height: 115px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 4px solid #fff;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+      margin: -58px auto 14px auto;
+      display: block;
+      background: #e2e8f0;
+    }
+    .nombre { font-size: 20px; font-weight: 700; color: #1f2937; margin-bottom: 16px; }
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .info-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 8px;
+      margin-bottom: 10px;
+    }
+    .label { font-size: 10px; text-transform: uppercase; color: #64748b; font-weight: 600; }
+    .valor { font-size: 15px; font-weight: 700; color: #0f172a; margin-top: 2px; }
+    .cursos-box { text-align: left; padding: 12px; }
+    .cursos-box .valor { font-size: 13px; font-weight: 500; line-height: 1.4; }
+    .mensaje { padding: 40px 24px; color: #4b5563; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <div class="card" id="app">
+    <div class="mensaje">Verificando carnet...</div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://guuwcqkmdinyzwzancov.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_Y7WRkjFjCmVAvsOJMF3o0A_4U79j8hI";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    async function cargarCarnet() {
+      const app = document.getElementById("app");
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get("t");
+
+      if (!token) {
+        app.innerHTML = `<div class="mensaje">No se proporcionó un código de verificación válido.</div>`;
+        return;
+      }
+
+      const { data, error } = await db.rpc("obtener_carnet", { p_token: token });
+
+      if (error || !data || data.length === 0) {
+        app.innerHTML = `<div class="mensaje" style="color:#d93025;"><strong>Carnet no encontrado</strong><br><br>El código escaneado no existe o ha sido desactivado.</div>`;
+        return;
+      }
+
+      const est = data[0];
+      const fotoHtml = est.foto
+        ? `<img src="${est.foto}" alt="Foto" class="foto" onerror="this.style.display='none'">`
+        : `<div style="height: 24px;"></div>`;
+
+      app.innerHTML = `
+        <div class="header" ${!est.foto ? 'style="padding-bottom: 24px;"' : ''}>
+          <h1>Credencial Estudiantil</h1>
+        </div>
+        <div class="content">
+          ${fotoHtml}
+          <div class="nombre">${est.nombre}</div>
+          <div class="info-grid">
+            <div class="info-box" style="margin-bottom:0;">
+              <div class="label">Clave</div>
+              <div class="valor">${est.clave || "-"}</div>
+            </div>
+            <div class="info-box" style="margin-bottom:0;">
+              <div class="label">Registro</div>
+              <div class="valor">${est.registro}</div>
+            </div>
+            <div class="info-box" style="margin-bottom:0;">
+              <div class="label">Sección</div>
+              <div class="valor">${est.seccion || "-"}</div>
+            </div>
+          </div>
+          <div class="info-box cursos-box">
+            <div class="label">Cursos</div>
+            <div class="valor">${est.cursos || "-"}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    cargarCarnet();
+  </script>
+</body>
+</html>
